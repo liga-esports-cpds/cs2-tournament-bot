@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  discordId String   @unique
+  steamId   String?  @unique
+  elo       Int      @default(1200)
+  kills     Int      @default(0)
+  deaths    Int      @default(0)
+  mvps      Int      @default(0)
+  damage    Int      @default(0)
+  roundsPlayed Int    @default(0)
+  matches   Match[]  @relation("PlayerMatches")
+  team      Team?    @relation(fields: [teamId], references: [id])
+  teamId    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Team {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  ownerId   String
+  players   User[]
+  elo       Int      @default(1200)
+  wins      Int      @default(0)
+  losses    Int      @default(0)
+  matches   Match[]  @relation("TeamMatches")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Match {
+  id        String      @id @default(uuid())
+  map       String
+  scoreA    Int         @default(0)
+  scoreB    Int         @default(0)
+  team1Id   String?
+  team2Id   String?
+  winnerId  String?
+  players   User[]      @relation("PlayerMatches")
+  teams     Team[]      @relation("TeamMatches")
+  reports   Report[]
+  status    String      @default("PENDING") // PENDING, ONGOING, COMPLETED
+  team1CheckedIn Boolean @default(false)
+  team2CheckedIn Boolean @default(false)
+  checkInExpiresAt DateTime?
+  tournament Tournament? @relation(fields: [tournamentId], references: [id])
+  tournamentId String?
+  bracketRound Int?      // Round 1, Round 2 (Quarter-finals), etc.
+  bracketPos   Int?      // Position in the round
+  serverId  String?     // The server this match is being played on
+  server    Server?     @relation(fields: [serverId], references: [id])
+  createdAt DateTime    @default(now())
+}
+
+model Server {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  ip          String
+  port        Int
+  rconPassword String
+  status      String   @default("AVAILABLE") // AVAILABLE, IN_USE, OFFLINE
+  matches     Match[]
+  createdAt   DateTime @default(now())
+}
+
+model Tournament {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  status      String   @default("REGISTRATION") // REGISTRATION, ONGOING, FINISHED
+  matches     Match[]
+  createdAt   DateTime @default(now())
+}
+
+model Report {
+  id        String   @id @default(uuid())
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id])
+  reporterId String
+  reason    String
+  status    String   @default("OPEN") // OPEN, RESOLVED
+  createdAt DateTime @default(now())
+}

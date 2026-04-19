@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: cpds_league_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cpds}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: ${POSTGRES_DB:-cpds-league}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  bot:
+    build: .
+    container_name: cpds_league_bot
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cpds}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-cpds-league}?schema=public
+      DISCORD_TOKEN: ${DISCORD_TOKEN}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID}
+      GUILD_ID: ${GUILD_ID}
+      RCON_PASSWORD: ${RCON_PASSWORD}
+      PORT: 3000
+    ports:
+      - "3000:3000"
+    restart: always
+
+  cs2_1:
+    image: xbird/cs2-matchzy
+    container_name: cpds_league_cs2_1
+    environment:
+      - SRCDS_TOKEN=${SRCDS_TOKEN_1}
+      - CS2_SERVERNAME=${CS2_SERVERNAME:-CPDS League Match Server 1}
+      - CS2_RCONPW=${RCON_PASSWORD}
+      - CS2_STARTMAP=${CS2_STARTMAP:-de_mirage}
+      - CS2_GAMEALIAS=competitive
+      - CS2_MAXPLAYERS=10
+      - CS2_PORT=27015
+      - CS2_LAN=0
+    volumes:
+      - ./cs2-data-1:/home/steam/cs2-dedicated/
+    ports:
+      - "27015:27015/tcp"
+      - "27015:27015/udp"
+      - "27020:27020/udp"
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+
+  cs2_2:
+    image: xbird/cs2-matchzy
+    container_name: cpds_league_cs2_2
+    environment:
+      - SRCDS_TOKEN=${SRCDS_TOKEN_2}
+      - CS2_SERVERNAME=CPDS League Match Server 2
+      - CS2_RCONPW=${RCON_PASSWORD}
+      - CS2_STARTMAP=de_mirage
+      - CS2_GAMEALIAS=competitive
+      - CS2_MAXPLAYERS=10
+      - CS2_PORT=27025
+      - CS2_LAN=0
+    volumes:
+      - ./cs2-data-2:/home/steam/cs2-dedicated/
+    ports:
+      - "27025:27025/tcp"
+      - "27025:27025/udp"
+      - "27030:27030/udp"
+    stdin_open: true
+    tty: true
+    restart: unless-stopped
+
+volumes:
+  pgdata:
